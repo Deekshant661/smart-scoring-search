@@ -186,6 +186,26 @@ def test_search_uses_parsed_industry_and_returns_scored(client):
     assert ss.call_args.kwargs["industry_filter"] == ["AI"]
 
 
+def test_search_missing_primary_industry_means_no_filter(client):
+    c, m = client
+    with patch.object(m, "get_parsed_query", return_value={"text_search": "t"}), \
+         patch.object(m, "search_startups", return_value=[]) as ss:
+        r = c.post("/search", json=BODY)
+    assert r.status_code == 200 and ss.call_args.kwargs["industry_filter"] == []
+
+
+def test_search_without_investor_id_fails_clearly(client):
+    c, m = client
+    with patch.object(m, "INVESTOR_ID", None):
+        r = c.post("/search", json=BODY)
+    assert r.status_code == 500 and "INVESTOR_ID" in r.json()["detail"]
+
+
+def test_langchain_debug_off_by_default():
+    import langchain
+    assert langchain.debug is False
+
+
 # ---- database.search_startups (real, mocked collection) ----
 def test_database_search_startups_builds_query():
     import importlib, sys

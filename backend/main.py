@@ -26,6 +26,8 @@ class SearchRequest(BaseModel):
 
 @app.post("/search")
 def search(request: SearchRequest):
+    if not INVESTOR_ID:
+        raise HTTPException(status_code=500, detail="INVESTOR_ID environment variable is not set")
     print(f"DEBUG: Received search request: keyword='{request.keyword}', stage_preferences={request.stage_preferences}, sector_focus={request.sector_focus}, regions_preferred={request.regions_preferred}")
     
     # Construct investor profile dynamically
@@ -48,7 +50,7 @@ def search(request: SearchRequest):
     # Determine industry_filter
     if request.sector_focus:
         industry_filter = request.sector_focus
-    elif parsed['primary_industry'] != 'None':
+    elif parsed.get('primary_industry', 'None') != 'None':
         industry_filter = [parsed['primary_industry']]
     else:
         industry_filter = []

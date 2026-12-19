@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 os.environ.setdefault("GOOGLE_API_KEY", "test-not-real")
+os.environ.setdefault("INVESTOR_ID", "507f1f77bcf86cd799439011")
 
 
 class FakeDocument:

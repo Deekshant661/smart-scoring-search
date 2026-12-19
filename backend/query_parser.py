@@ -3,10 +3,11 @@ from langchain.schema.runnable import RunnablePassthrough
 from langchain_google_genai import GoogleGenerativeAI
 import langchain
 import json
+import os
 import re
 from database import startups_collection
 
-langchain.debug = True
+langchain.debug = os.getenv("DEBUG", "").lower() in ("1", "true")
 
 # Initialize LLM with the correct model
 model = GoogleGenerativeAI(model="gemini-1.5-flash-latest", temperature=0.1)

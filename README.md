@@ -172,7 +172,7 @@ INVESTOR_ID=<MongoDB _id of an investor in Data.Investors>
 ```
 
 - Replace your_password with your Redis password.
-- INVESTOR_ID is read by `main.py` to build the baseline investor profile (`ObjectId(None)` generates a new id, so unset means no stored profile is found).
+- INVESTOR_ID is read by `main.py` to build the baseline investor profile (it is required: if unset, `POST /search` returns HTTP 500 with a clear message).
 - Ensure the GOOGLE_API_KEY matches your actual key.
 
 ## POST /search
@@ -202,6 +202,9 @@ Field descriptions:
 - regions_preferred (array of strings): optional list of preferred location regions/countries.
 
 Behavior summary (server side):
+
+- `DEBUG=1` (env var) turns on LangChain debug tracing; it is off by default.
+- If the parsed query has no `primary_industry`, no industry filter is applied.
 
 - The server obtains a baseline investor profile using get_investor_profile(INVESTOR_ID) where INVESTOR_ID is read from the environment. If the call returns None, an empty profile string is used as the base.
 - Any runtime filters provided in the request are appended to the investor profile text before scoring.
@@ -254,5 +257,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt fastapi pymongo redis python-dotenv
 python -m pytest -q
 ```
+
+Known limitation (not changed): the manual fallback parser only matches single-word industries/stages/regions.
 
 They cover `kmScore` (z-score weighting, clamping, unknown stage), query parsing (LLM JSON, fenced output, manual fallback), the Redis cache hit/miss path, `score_startups` ranking, the Mongo filter builder and the `POST /search` endpoint.
