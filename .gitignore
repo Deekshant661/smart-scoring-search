@@ -1,0 +1,6 @@
+
+# Local test venv / pytest
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc

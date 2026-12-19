@@ -168,9 +168,11 @@ GOOGLE_API_KEY=AIzaSyD***********
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
 REDIS_PASSWORD=your_password
+INVESTOR_ID=<MongoDB _id of an investor in Data.Investors>
 ```
 
 - Replace your_password with your Redis password.
+- INVESTOR_ID is read by `main.py` to build the baseline investor profile (`ObjectId(None)` generates a new id, so unset means no stored profile is found).
 - Ensure the GOOGLE_API_KEY matches your actual key.
 
 ## POST /search
@@ -181,14 +183,14 @@ REDIS_PASSWORD=your_password
 
 <b>Method</b>: POST
 
-<b>CORS</b>: Allowed origin configured for http://localhost:3000 in the app middleware.
+<b>CORS</b>: Allowed origin configured for http://localhost:3000 and http://127.0.0.1:3000 in the app middleware.
 
 <b>Request Body (JSON)</b>
 ```bash
 {
   "keyword": "AI for logistics",
   "stage_preferences": ["Seed", "Series A"],
-  "sector_focus": ["Logistics", "SaaS"],
+  "sector_focus": ["AI", "SaaS"],
   "regions_preferred": ["India", "South Asia"]
 }
 ```
@@ -217,27 +219,13 @@ If no startups are returned, the endpoint responds with an empty JSON array [] a
 
 If startups are returned, score_startups(investor_profile, startups) is called to compute final scores and ranking. The sorted list is returned as the response.
 
-Example response (success):
-```bash
+Example response (success). Fields are exactly those built in `backend/scoring.py`; `score` = 0.7 x semantic score + 0.3 x key-metrics score, both 0-100:
+```json
 [
-  {
-    "startup_id": "s_001",
-    "name": "LogiAI",
-    "final_score": 86.4,
-    "semantic_score": 90.1,
-    "profitability_score": 78.2,
-    "tags": ["Perfect Fit", "Strong Unit Economics"],
-    "metrics": {"MRR": 12000, "CAC": 30, "monthly_users": 4000}
-  },
-  {
-    "startup_id": "s_002",
-    "name": "FleetSense",
-    "final_score": 79.5,
-    "semantic_score": 85.3,
-    "profitability_score": 66.7,
-    "tags": ["Good Intent Match", "Early Traction"],
-    "metrics": {"MRR": 3500, "CAC": 55, "monthly_users": 900}
-  }
+  {"startup_name": "LogiAI", "score": 86.4, "industry": "AI", "stage": "Seed",
+   "region": "India", "tagline": "...", "website": "https://..."},
+  {"startup_name": "FleetSense", "score": 79.5, "industry": "SaaS", "stage": "Seed",
+   "region": "India", "tagline": "...", "website": "https://..."}
 ]
 ```
 Status codes:
@@ -255,3 +243,16 @@ INVESTOR_ID — a baseline investor identifier used to fetch stored investor pro
 ### Notes
 
 > For testing, use the Chrome browser for better frontend integration.
+
+## Testing
+
+The backend tests run fully offline: LangChain/Gemini, FAISS, MongoDB and Redis are stubbed in `tests/conftest.py`, so no API key, database or Redis server is needed.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt fastapi pymongo redis python-dotenv
+python -m pytest -q
+```
+
+They cover `kmScore` (z-score weighting, clamping, unknown stage), query parsing (LLM JSON, fenced output, manual fallback), the Redis cache hit/miss path, `score_startups` ranking, the Mongo filter builder and the `POST /search` endpoint.
